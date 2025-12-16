@@ -1,0 +1,218 @@
+-- Services
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+-- ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BackPack"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main Frame
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 400)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -200)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+
+-- Rounded Corner
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = Frame
+
+-- Outline
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Thickness = 2
+UIStroke.Color = Color3.fromRGB(220, 50, 50)
+UIStroke.Parent = Frame
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundTransparency = 1
+Title.Text = "8Kngs BackpackViewer"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.TextColor3 = Color3.fromRGB(240, 240, 240)
+Title.Parent = Frame
+
+-- Players ScrollFrame
+local PlayersFrame = Instance.new("ScrollingFrame")
+PlayersFrame.Size = UDim2.new(1, -20, 0, 150)
+PlayersFrame.Position = UDim2.new(0, 10, 0, 45)
+PlayersFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+PlayersFrame.BorderSizePixel = 0
+PlayersFrame.ScrollBarThickness = 6
+PlayersFrame.Parent = Frame
+
+local PlayersCorner = Instance.new("UICorner")
+PlayersCorner.CornerRadius = UDim.new(0, 6)
+PlayersCorner.Parent = PlayersFrame
+
+local PlayersLayout = Instance.new("UIListLayout")
+PlayersLayout.Padding = UDim.new(0, 5)
+PlayersLayout.Parent = PlayersFrame
+
+-- Tools ScrollFrame
+local ToolsFrame = Instance.new("ScrollingFrame")
+ToolsFrame.Size = UDim2.new(1, -20, 0, 180)
+ToolsFrame.Position = UDim2.new(0, 10, 0, 210)
+ToolsFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+ToolsFrame.BorderSizePixel = 0
+ToolsFrame.ScrollBarThickness = 6
+ToolsFrame.Parent = Frame
+
+local ToolsCorner = Instance.new("UICorner")
+ToolsCorner.CornerRadius = UDim.new(0, 6)
+ToolsCorner.Parent = ToolsFrame
+
+local ToolsLayout = Instance.new("UIListLayout")
+ToolsLayout.Padding = UDim.new(0, 5)
+ToolsLayout.Parent = ToolsFrame
+
+-- Selected Player Label
+local SelectedLabel = Instance.new("TextLabel")
+SelectedLabel.Size = UDim2.new(1, 0, 0, 15)
+SelectedLabel.Position = UDim2.new(0, 0, 0, 195)
+SelectedLabel.BackgroundTransparency = 1
+SelectedLabel.Text = "Select a player"
+SelectedLabel.Font = Enum.Font.Gotham
+SelectedLabel.TextSize = 12
+SelectedLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+SelectedLabel.Parent = Frame
+
+-- Variables
+local selectedPlayer = nil
+
+-- Function to create player button
+local function createPlayerButton(targetPlayer)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -10, 0, 30)
+    button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    button.Text = targetPlayer.Name
+    button.Font = Enum.Font.Gotham
+    button.TextSize = 14
+    button.TextColor3 = Color3.fromRGB(240, 240, 240)
+    button.Parent = PlayersFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 4)
+    btnCorner.Parent = button
+    
+    button.MouseButton1Click:Connect(function()
+        selectedPlayer = targetPlayer
+        SelectedLabel.Text = "Selected: " .. targetPlayer.Name
+        loadPlayerTools(targetPlayer)
+        
+        -- Highlight selected button
+        for _, child in pairs(PlayersFrame:GetChildren()) do
+            if child:IsA("TextButton") then
+                child.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+            end
+        end
+        button.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+    end)
+    
+    return button
+end
+
+-- Function to create tool button
+local function createToolButton(tool)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -10, 0, 35)
+    button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    button.Text = tool.Name
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 14
+    button.TextColor3 = Color3.fromRGB(240, 240, 240)
+    button.Parent = ToolsFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 4)
+    btnCorner.Parent = button
+    
+    button.MouseButton1Click:Connect(function()
+        -- Clone tool to your backpack
+        local toolClone = tool:Clone()
+        toolClone.Parent = player.Backpack
+        
+        -- Visual feedback
+        button.BackgroundColor3 = Color3.fromRGB(50, 220, 50)
+        button.Text = tool.Name .. " ✓"
+        wait(0.5)
+        button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+        button.Text = tool.Name
+        
+        print("Stolen: " .. tool.Name)
+    end)
+    
+    return button
+end
+
+-- Function to load player tools
+function loadPlayerTools(targetPlayer)
+    -- Clear current tools
+    for _, child in pairs(ToolsFrame:GetChildren()) do
+        if child:IsA("TextButton") then
+            child:Destroy()
+        end
+    end
+    
+    if targetPlayer and targetPlayer:FindFirstChild("Backpack") then
+        local backpack = targetPlayer.Backpack
+        
+        -- Add tools from backpack
+        for _, tool in pairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") then
+                createToolButton(tool)
+            end
+        end
+        
+        -- Also check character for equipped tools
+        if targetPlayer.Character then
+            for _, tool in pairs(targetPlayer.Character:GetChildren()) do
+                if tool:IsA("Tool") then
+                    createToolButton(tool)
+                end
+            end
+        end
+    end
+    
+    ToolsFrame.CanvasSize = UDim2.new(0, 0, 0, ToolsLayout.AbsoluteContentSize.Y)
+end
+
+-- Load all players
+local function refreshPlayers()
+    for _, child in pairs(PlayersFrame:GetChildren()) do
+        if child:IsA("TextButton") then
+            child:Destroy()
+        end
+    end
+    
+    for _, targetPlayer in pairs(Players:GetPlayers()) do
+        if targetPlayer ~= player then
+            createPlayerButton(targetPlayer)
+        end
+    end
+    
+    PlayersFrame.CanvasSize = UDim2.new(0, 0, 0, PlayersLayout.AbsoluteContentSize.Y)
+end
+
+-- Initial load
+refreshPlayers()
+
+-- Update when players join/leave
+Players.PlayerAdded:Connect(refreshPlayers)
+Players.PlayerRemoving:Connect(refreshPlayers)
+
+-- Auto-refresh tools every 2 seconds
+spawn(function()
+    while wait(2) do
+        if selectedPlayer then
+            loadPlayerTools(selectedPlayer)
+        end
+    end
+end)
